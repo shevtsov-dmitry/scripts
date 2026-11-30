@@ -3,3 +3,5 @@
 !main.py
 !requirements.txt
 !README.md
+!destroy-environment.sh
+!init-environment.sh

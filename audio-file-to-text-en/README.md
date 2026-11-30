@@ -1,22 +1,6 @@
 # audio to text
 
-## run guide
-
-Create runtime and install packages
-
-```bash
-python3 -m venv .
-source ./bin/activate
-./bin/python -m pip install -U $(cat packages.txt)
-```
-
 ## Usage
-
-Use directly with ./bin/python ./main.py
-
-Or create a system script
-
-make syslink for unix system
 
 ```bash
 sudo ln -sf "$PWD/main.py" /usr/local/bin/audio-to-text-ru
