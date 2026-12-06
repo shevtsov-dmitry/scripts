@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
+PROJECT_DIR=/home/shd/scripts/voice-to-text-en
 OUT="$HOME/tmp/voice.wav"
-TRANSCRIBER="$PWD/main.py"
-VENV="$PWD/bin/activate"
+TRANSCRIBER="$PROJECT_DIR/main.py"
+VENV="$PROJECT_DIR/bin/activate"
 
 mkdir -p "$HOME/tmp"
 rm -f "$OUT"

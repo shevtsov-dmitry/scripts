@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PROJECT_DIR="/home/shd/scripts/translator-ru-to-en"
 OUT="$HOME/tmp/voice.wav"
-TRANSLATOR="$PWD/main.py"
-VENV="$PWD/bin/activate"
+TRANSLATOR="$PROJECT_DIR/main.py"
+VENV="$PROJECT_DIR/bin/activate"
 TRANSLATED="$HOME/tmp/voice(EN).txt"
 
 mkdir -p "$HOME/tmp"
@@ -43,10 +44,11 @@ cleanup() {
     exit 1
   fi
 
+  echo
   cat "$TRANSLATED"
   wl-copy <"$TRANSLATED"
 
-  echo "English translation copied to clipboard." >&2
+  # echo "English translation copied to clipboard." >&2
 }
 
 trap cleanup INT TERM
