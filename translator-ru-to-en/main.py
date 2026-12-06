@@ -6,11 +6,54 @@ import sys
 from pathlib import Path
 
 import torch
+from faster_whisper import WhisperModel
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
 
 MODEL_NAME = "Helsinki-NLP/opus-mt-ru-en"
+WHISPER_MODEL = "avazir/faster-distil-whisper-large-v3-ru"
+
 MAX_INPUT_TOKENS = 450
+
+AUDIO_EXTENSIONS = {
+    ".opus",
+    ".ogg",
+    ".mp3",
+    ".wav",
+    ".m4a",
+    ".flac",
+    ".aac",
+    ".wma",
+    ".webm",
+}
+
+
+def transcribe_audio(input_path):
+    """Transcribe Russian audio using faster-whisper."""
+
+    print(f"\nLoading Whisper model: {WHISPER_MODEL}")
+
+    whisper = WhisperModel(WHISPER_MODEL, device="cuda", compute_type="float16")
+
+    print("Transcribing audio...")
+
+    segments, info = whisper.transcribe(
+        str(input_path), language="ru", condition_on_previous_text=False
+    )
+
+    transcription = []
+
+    for segment in segments:
+        transcription.append(segment.text.strip())
+
+        print(segment.text, flush=True)
+
+    del whisper
+
+    print(f"\nDetected language: {info.language}")
+    print(f"Transcription completed: {len(transcription)} segments")
+
+    return "\n".join(transcription)
 
 
 def split_into_chunks(text, tokenizer, max_tokens):
@@ -65,13 +108,11 @@ def translate_block(text, tokenizer, model, device):
 def translate_text(text, tokenizer, model, device):
     """Translate text while preserving paragraph separators."""
 
-    # Capture paragraph separators instead of discarding them.
     parts = re.split(r"(\r\n[ \t]*\r\n+|\n[ \t]*\n+|\r[ \t]*\r+)", text)
 
     translated_parts = []
 
     total = sum(1 for part in parts if part.strip())
-
     completed = 0
 
     for part in parts:
@@ -79,7 +120,6 @@ def translate_text(text, tokenizer, model, device):
             translated_parts.append(part)
             continue
 
-        # Preserve leading and trailing whitespace.
         leading = part[: len(part) - len(part.lstrip())]
         trailing = part[len(part.rstrip()) :]
         content = part.strip()
@@ -100,43 +140,51 @@ def translate_text(text, tokenizer, model, device):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Translate Russian text files into English using Hugging Face."
+        description="Translate Russian text or audio into English."
     )
 
-    parser.add_argument("file", type=Path, help="Input text file (TXT, MD, INI, etc.)")
+    parser.add_argument(
+        "file", type=Path, help="Input file (TXT, MD, OPUS, OGG, MP3, WAV, etc.)"
+    )
 
     args = parser.parse_args()
-
     input_path = args.file
 
     if not input_path.is_file():
         sys.exit(f"Error: File not found: {input_path}")
 
-    # Require NVIDIA CUDA.
     if not torch.cuda.is_available():
-        sys.exit(
-            "Error: CUDA is not available. "
-            "Install a CUDA-enabled PyTorch build and check your NVIDIA driver."
-        )
+        sys.exit("Error: CUDA is not available. Install a CUDA-enabled PyTorch build.")
 
     device = torch.device("cuda")
 
     print(f"GPU: {torch.cuda.get_device_name(0)}")
     print(f"CUDA: {torch.version.cuda}")
 
-    # Construct output filename.
-    output_path = input_path.with_name(f"{input_path.stem}(EN){input_path.suffix}")
+    # Audio or text input.
+    if input_path.suffix.lower() in AUDIO_EXTENSIONS:
+        original_text = transcribe_audio(input_path)
 
-    # Read input, preserving original line endings.
-    with open(input_path, "r", encoding="utf-8-sig", newline="") as file:
-        original_text = file.read()
+        output_path = input_path.with_name(f"{input_path.stem}(EN).txt")
+
+    else:
+        try:
+            with open(input_path, "r", encoding="utf-8-sig", newline="") as file:
+                original_text = file.read()
+
+        except UnicodeDecodeError:
+            sys.exit("Error: Input file is not valid UTF-8 text.")
+
+        output_path = input_path.with_name(f"{input_path.stem}(EN){input_path.suffix}")
 
     if not original_text.strip():
-        sys.exit("Error: Input file is empty.")
+        sys.exit("Error: Input is empty.")
 
-    print(f"\nLoading model: {MODEL_NAME}")
+    # Free cached GPU memory before loading translation model.
+    torch.cuda.empty_cache()
 
-    # Download automatically on first execution.
+    print(f"\nLoading translation model: {MODEL_NAME}")
+
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
     model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME, torch_dtype=torch.float16)
@@ -144,7 +192,7 @@ def main():
     model.to(device)
     model.eval()
 
-    print("Model loaded successfully.")
+    print("Translation model loaded successfully.")
     print(f"VRAM allocated: {torch.cuda.memory_allocated() / 1024**3:.2f} GB")
 
     print(f"\nInput:  {input_path}")
@@ -152,7 +200,6 @@ def main():
 
     translated_text = translate_text(original_text, tokenizer, model, device)
 
-    # Save translated file.
     with open(output_path, "w", encoding="utf-8", newline="") as file:
         file.write(translated_text)
 

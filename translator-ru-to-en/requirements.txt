@@ -1,1 +1,5 @@
-transformers sentencepiece torch sacremoses
+transformers
+sentencepiece
+torch
+sacremoses
+faster-whisper
