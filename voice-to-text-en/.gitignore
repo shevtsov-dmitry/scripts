@@ -5,3 +5,4 @@
 !README.md
 !destroy-environment.sh
 !init-environment.sh
+!transcribe-voice-to-text-en.bash
