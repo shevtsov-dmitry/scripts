@@ -91,7 +91,7 @@ def transcribe(
 
     segments, _ = model.transcribe(
         str(audio_path),
-        language="ru",
+        language="en",
         condition_on_previous_text=False,
     )
 
