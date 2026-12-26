@@ -1,1 +1,12 @@
 faster-whisper
+numpy
+transformers<5
+onnx
+onnxruntime
+hydra-core
+omegaconf
+sentencepiece
+tqdm
+torch
+soundfile
+torchaudio

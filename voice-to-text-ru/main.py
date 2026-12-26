@@ -1,11 +1,19 @@
-from faster_whisper import WhisperModel
+from transformers import AutoModel
 
-model = WhisperModel(
-    "avazir/faster-distil-whisper-large-v3-ru", device="cuda", compute_type="float16"
-)
+MODEL_NAME = "ai-sage/GigaAM-v4"
+AUDIO_PATH = "/home/shd/tmp/voice.wav"
 
-segments, info = model.transcribe(
-    "/home/shd/tmp/voice.wav", language="ru", condition_on_previous_text=False
-)
-for segment in segments:
-    print("%s" % (segment.text))
+# Load GigaAM-v4 RNN-T on NVIDIA GPU
+model = AutoModel.from_pretrained(
+    MODEL_NAME,
+    revision="rnnt",
+    trust_remote_code=True,
+    device="cuda",
+    fp16_encoder=True,
+).eval()
+
+# Transcribe (use transcribe_longform for audio longer than 30 seconds)
+result = model.transcribe_longform(AUDIO_PATH)
+
+# Print formatted transcription
+print(result["e2e"].text)

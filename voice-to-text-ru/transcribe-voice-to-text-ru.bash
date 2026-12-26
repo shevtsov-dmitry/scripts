@@ -35,14 +35,13 @@ cleanup() {
 
   echo "Transcribing..." >&2
 
-  source "$VENV"
-
-  TEXT="$(python3 "$TRANSCRIBER" "$OUT")"
-
-  deactivate
+  PYTHON="$HOME/scripts/voice-to-text-ru/bin/python"
+  TEXT="$("$PYTHON" "$TRANSCRIBER" "$OUT")"
 
   printf '%s\n' "$TEXT"
-  printf '%s' "$TEXT" | wl-copy
+  # TODO adapt to wl-copy and xclip
+  printf '%s' "$TEXT" | xclip -selection clipboard
+  # printf '%s' "$TEXT" | wl-copy
 
   echo "Text copied to clipboard." >&2
 }
