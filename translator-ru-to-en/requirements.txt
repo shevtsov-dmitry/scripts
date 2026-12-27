@@ -1,5 +1,11 @@
-transformers
+numpy
+transformers<5
+onnx
+onnxruntime
+hydra-core
+omegaconf
 sentencepiece
+tqdm
 torch
-sacremoses
-faster-whisper
+soundfile
+torchaudio

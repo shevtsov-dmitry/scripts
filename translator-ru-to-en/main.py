@@ -6,12 +6,15 @@ import sys
 from pathlib import Path
 
 import torch
-from faster_whisper import WhisperModel
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+from transformers import (
+    AutoModel,
+    AutoTokenizer,
+    AutoModelForSeq2SeqLM,
+)
 
 
 MODEL_NAME = "Helsinki-NLP/opus-mt-ru-en"
-WHISPER_MODEL = "avazir/faster-distil-whisper-large-v3-ru"
+WHISPER_MODEL = "ai-sage/GigaAM-v4"
 
 MAX_INPUT_TOKENS = 450
 
@@ -29,31 +32,33 @@ AUDIO_EXTENSIONS = {
 
 
 def transcribe_audio(input_path):
-    """Transcribe Russian audio using faster-whisper."""
+    """Transcribe Russian audio using GigaAM-v4."""
 
-    print(f"\nLoading Whisper model: {WHISPER_MODEL}")
+    print(f"\nLoading transcription model: {WHISPER_MODEL}")
 
-    whisper = WhisperModel(WHISPER_MODEL, device="cuda", compute_type="float16")
+    whisper = AutoModel.from_pretrained(
+        WHISPER_MODEL,
+        revision="rnnt",
+        trust_remote_code=True,
+        device="cuda",
+        fp16_encoder=True,
+    ).eval()
 
     print("Transcribing audio...")
 
-    segments, info = whisper.transcribe(
-        str(input_path), language="ru", condition_on_previous_text=False
-    )
+    result = whisper.transcribe_longform(str(input_path))
 
-    transcription = []
-
-    for segment in segments:
-        transcription.append(segment.text.strip())
-
-        print(segment.text, flush=True)
+    transcription = result["e2e"].text.strip()
 
     del whisper
+    torch.cuda.empty_cache()
 
-    print(f"\nDetected language: {info.language}")
-    print(f"Transcription completed: {len(transcription)} segments")
+    print("\n" + transcription)
 
-    return "\n".join(transcription)
+    print("\nDetected language: Russian")
+    print("Transcription completed.")
+
+    return transcription
 
 
 def split_into_chunks(text, tokenizer, max_tokens):
@@ -182,12 +187,16 @@ def main():
 
     # Free cached GPU memory before loading translation model.
     torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
 
     print(f"\nLoading translation model: {MODEL_NAME}")
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
-    model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME, torch_dtype=torch.float16)
+    model = AutoModelForSeq2SeqLM.from_pretrained(
+        MODEL_NAME,
+        torch_dtype=torch.float16,
+    )
 
     model.to(device)
     model.eval()
