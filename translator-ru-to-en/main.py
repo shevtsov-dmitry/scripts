@@ -191,11 +191,16 @@ def main():
 
     print(f"\nLoading translation model: {MODEL_NAME}")
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    local_model_path = Path(__file__).resolve().parent / "models" / "opus-mt-ru-en"
+    model_source = local_model_path if local_model_path.is_dir() else MODEL_NAME
 
+    print(f"\nLoading translation model: {model_source}")
+
+    tokenizer = AutoTokenizer.from_pretrained(model_source)
     model = AutoModelForSeq2SeqLM.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch.float16,
+        model_source,
+        dtype=torch.float16,
+        use_safetensors=True,
     )
 
     model.to(device)
